@@ -83,7 +83,8 @@ Astro disables route caching and the purge endpoint returns `purged: false`.
 From the checkout, use a Days Access user JWT to purge production day tags:
 
 ```sh
-export DAYS_ACCESS_JWT="$(cloudflared access token --app=https://days.ohn.sh)"
+cloudflared access login --quiet https://days.ohn.sh/admin/
+export DAYS_ACCESS_JWT="$(cloudflared access token --app=https://days.ohn.sh/admin/)"
 bun run cache:purge                                # today in America/Chicago
 bun run cache:purge today 2026-10-18 day:2026-10-19
 ```
@@ -219,7 +220,7 @@ bun run social:capture --id 'youtube:VIDEO_ID' --for-day 2026-11-12
 
 Set `OG_SNAP_TOKEN` to the Days consumer token. Set `DAYS_ACCESS_JWT` to a current
 Cloudflare Access **user** JWT for Days to invalidate cached HTML after publishing
-a day image (for example, obtain it with `cloudflared access token --app=https://days.ohn.sh`).
+a day image (use the same `cloudflared access login` and `access token` commands above).
 The existing admin endpoint still verifies JWT identity and same-origin JSON.
 Tokens remain local to the CLI; preview routes are public and only select public
 content. Never commit credentials or request journals.
