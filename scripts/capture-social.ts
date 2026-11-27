@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { OgSnap, type CaptureRequest } from 'og-snap/client'
 import { runCapture, inspectJournal } from 'og-snap/cli'
 import { parseSocialSelection, socialOrigin } from '../src/lib/social'
-import { plainDay } from '../src/lib/dates'
+import { purgeDay } from './purge-cache'
 
 const { values } = parseArgs({
   options: {
@@ -20,33 +20,6 @@ const { values } = parseArgs({
   },
 })
 
-async function purge(day: string) {
-  plainDay(day)
-  const jwt = process.env.DAYS_ACCESS_JWT
-  if (!jwt)
-    throw new Error(
-      'Set DAYS_ACCESS_JWT to a Cloudflare Access user JWT to purge cached pages'
-    )
-  const url = new URL('/api/admin/cache', socialOrigin)
-  url.searchParams.set('day', day)
-  const response = await fetch(url, {
-    method: 'POST',
-    redirect: 'error',
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: socialOrigin,
-      Cookie: `CF_Authorization=${jwt}`,
-      'Cf-Access-Jwt-Assertion': jwt,
-    },
-    body: '{}',
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!response.ok) throw new Error(`Cache purge failed (${response.status})`)
-  const result = (await response.json()) as { purged?: boolean }
-  if (!result.purged) throw new Error('Server cache invalidation is disabled')
-  console.error(`Purged day:${day}`)
-}
-
 async function main() {
   if (values.help) {
     console.log(`social:capture --day YYYY-MM-DD [--section all|vod|youtube] [--all-cameras]
@@ -61,7 +34,7 @@ Optional: --alt DESCRIPTION. Credentials: OG_SNAP_TOKEN, DAYS_ACCESS_JWT (cache 
     const mode = values.status ? 'status' : 'purge-day'
     if (Object.keys(values).some((key) => key !== mode))
       throw new Error(`--${mode} must be used alone`)
-    if (values['purge-day']) return purge(values['purge-day'])
+    if (values['purge-day']) return purgeDay(values['purge-day'])
   }
   if (!process.env.OG_SNAP_TOKEN) throw new Error('Set OG_SNAP_TOKEN')
   const client = new OgSnap({ consumer: 'days', token: process.env.OG_SNAP_TOKEN })
@@ -108,7 +81,7 @@ Optional: --alt DESCRIPTION. Credentials: OG_SNAP_TOKEN, DAYS_ACCESS_JWT (cache 
   console.log(JSON.stringify(result, null, 2))
   for (const day of affectedDays) {
     try {
-      await purge(day)
+      await purgeDay(day)
     } catch (error) {
       console.error(
         `Image published successfully. ${error}\nRetry only the purge: bun run social:capture --purge-day ${day}`

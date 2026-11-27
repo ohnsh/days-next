@@ -80,6 +80,14 @@ Authenticated administrators can request targeted invalidation using
 `Content-Type: application/json` headers, under the existing Access authentication. In development,
 Astro disables route caching and the purge endpoint returns `purged: false`.
 
+From the checkout, use a Days Access user JWT to purge production day tags:
+
+```sh
+export DAYS_ACCESS_JWT="$(cloudflared access token --app=https://days.ohn.sh)"
+bun run cache:purge                                # today in America/Chicago
+bun run cache:purge today 2026-10-18 day:2026-10-19
+```
+
 VOD owns query optimization and its discovery API response cache (30 seconds fresh plus 15 seconds
 SWR). The two independent layers can accumulate staleness: allow roughly 21 minutes under normal
 conditions for an unannounced change to appear in Days. The live collection does not cache database
