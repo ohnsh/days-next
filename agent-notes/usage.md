@@ -89,6 +89,8 @@ bun run cache:purge                                # today in America/Chicago
 bun run cache:purge today 2026-10-18 day:2026-10-19
 ```
 
+Browser Access sessions can be logged out by visiting <https://days.ohn.sh/cdn-cgi/access/logout>.
+
 VOD owns query optimization and its discovery API response cache (30 seconds fresh plus 15 seconds
 SWR). The two independent layers can accumulate staleness: allow roughly 21 minutes under normal
 conditions for an unannounced change to appear in Days. The live collection does not cache database
