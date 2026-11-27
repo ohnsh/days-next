@@ -32,5 +32,5 @@ export default defineConfig({
     },
   },
   session: false,
-  vite: { resolve: { preserveSymlinks: true } },
+  vite: { resolve: { preserveSymlinks: true }, server: { allowedHosts: ['mak.local'] } },
 })
