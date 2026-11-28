@@ -13,6 +13,9 @@
 '2026-12-01':
   cameras:
     bedroom: '23:00'
+'2026-11-28':
+  cameras:
+    bedroom: '15:00'
 '2026-11-26':
   cameras:
     bedroom: '12:00'
