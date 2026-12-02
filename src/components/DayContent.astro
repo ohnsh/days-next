@@ -92,11 +92,17 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
   {cameras.length > 0 && (
     <section class="day-section" data-vod-section>
       <h3>
-        <img class="section-icon" src="/vod-icon.svg" width="22.4" height="22.4" alt="" />VOD{' '}
+        <img class="section-icon" src="/vod-icon.svg" width="22.4" height="22.4" alt="" />
+        VOD{' '}
         <label class="vod-show-all">
           <input type="checkbox" data-vod-show-all /> Show all
         </label>
       </h3>
+      <p class="vod-preview-hint">
+        <span class="vod-preview-hover">Hover</span>
+        <span class="vod-preview-drag">Drag</span> across a preview to scrub through the
+        day.
+      </p>
       {!hasDefaultCameras && (
         <p class="empty" data-vod-empty>
           No cameras in the default view.
@@ -131,11 +137,24 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
   {videos.length > 0 && (
     <section class="day-section">
       <h3>
-        <svg class="section-icon red" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" stroke="none" />
+        <svg
+          class="section-icon red"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            x="2"
+            y="5"
+            width="20"
+            height="14"
+            rx="4"
+            fill="currentColor"
+            stroke="none"
+          />
           <path d="m10 9 6 3-6 3Z" fill="var(--bg)" stroke="none" />
-        </svg>On YouTube{' '}
-        <span class="section-meta">{videos.length} videos</span>
+        </svg>
+        On YouTube <span class="section-meta">{videos.length} videos</span>
       </h3>
       <div class="media-grid">
         {videos.map((item) => (
@@ -147,13 +166,18 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
   {commits.length > 0 && (
     <section class="day-section">
       <h3>
-        <svg class="section-icon green" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <svg
+          class="section-icon green"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
           <path d="M6 6v12M18 6a12 12 0 0 1-12 12" />
           <circle cx="6" cy="4" r="2" />
           <circle cx="18" cy="4" r="2" />
           <circle cx="6" cy="20" r="2" />
-        </svg>Git commits{' '}
-        <span class="section-meta">{commits.length} commits</span>
+        </svg>
+        Git commits <span class="section-meta">{commits.length} commits</span>
       </h3>
       <div class="repo-list">
         {[...repos].map(([repo, items]) => (
@@ -228,6 +252,25 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
     font-size: 0.8rem;
     font-weight: normal;
     cursor: pointer;
+  }
+  .vod-preview-hint {
+    margin: 0 0 1rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-style: italic;
+    /* DM sans apparently doesn't have an italic variant? */
+    font-family: system-ui;
+  }
+  .vod-preview-hover {
+    display: none;
+  }
+  @media (any-hover: hover) and (any-pointer: fine) {
+    .vod-preview-hover {
+      display: inline;
+    }
+    .vod-preview-drag {
+      display: none;
+    }
   }
 </style>
 
