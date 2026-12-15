@@ -1,3 +1,11 @@
+- id: captured
+  path: ${TASKS_ROOT}/captured
+  defaultBranch: main
+
+- id: runvid
+  path: ${TASKS_ROOT}/runvid
+  defaultBranch: main
+
 - id: days-next
   github: ohnsh/days-next
   path: ${REPOS_ROOT}/days-next

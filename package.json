@@ -16,7 +16,7 @@
     "db:migrate": "bun run scripts/migrate.ts",
     "db:seed": "bun run scripts/seed.ts",
     "sync": "bun run --env-file=.env.prod-days scripts/sync.ts",
-    "sync:git": "REPOS_ROOT=\"${REPOS_ROOT:-$HOME/.dev}\" bun run --env-file=.env.prod-days scripts/sync-git.ts",
+    "sync:git": "REPOS_ROOT=\"${REPOS_ROOT:-$HOME/.dev}\" TASKS_ROOT=\"${TASKS_ROOT:-$HOME/.tasks}\" bun run --env-file=.env.prod-days scripts/sync-git.ts",
     "sync:full": "bun run scripts/sync.ts --full",
     "social:capture": "bun run scripts/capture-social.ts",
     "cache:purge": "bun run scripts/purge-cache.ts",
