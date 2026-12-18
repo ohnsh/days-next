@@ -1,3 +1,15 @@
+- id: minegraph
+  path: ${REPOS_ROOT}/minegraph
+  defaultBranch: main
+
+- id: relay
+  path: ${REPOS_ROOT}/relay
+  defaultBranch: main
+
+- id: reagent
+  path: ${REPOS_ROOT}/reagent
+  defaultBranch: main
+
 - id: captured
   path: ${TASKS_ROOT}/captured
   defaultBranch: main
