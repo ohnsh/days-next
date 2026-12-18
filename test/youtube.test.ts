@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { createClient, type Client } from '@libsql/client'
+import { orderedVideos } from '../src/lib/day-media'
 import type { SourceItem } from '../src/lib/types'
 import { handleYoutubeRequest, type YoutubeRouteCache } from '../src/server/youtube'
 
@@ -48,6 +49,21 @@ function youtube(
 
 afterEach(() => {
   for (const db of clients.splice(0)) db.close()
+})
+
+test('day media hides only Shorts with an exact same-day regular YouTube title', () => {
+  const day = '2026-10-20'
+  const video = youtube('full', day, 'Walk')
+  const short = youtube('short', day, 'Walk', { isShort: true })
+  const previous = youtube('previous', '2026-10-19', 'Walk', { isShort: true })
+  const other = youtube('other', day, 'Walk home', { isShort: true })
+  const commit: SourceItem = { ...other, source: 'git', isShort: false }
+
+  expect(orderedVideos([short, previous, other, commit, video])).toEqual([
+    video,
+    previous,
+    other,
+  ])
 })
 
 test('GET /api/youtube returns sorted public YouTube clips for a day with CORS and cache tags', async () => {

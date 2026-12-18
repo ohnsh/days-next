@@ -6,8 +6,11 @@ export function orderedVideos(items: SourceItem[]) {
     const index = categoryOrder.indexOf(category)
     return index < 0 ? categoryOrder.length : index
   }
-  return items
-    .filter((item) => item.source === 'youtube')
+  const videos = items.filter((item) => item.source === 'youtube')
+  const titleKey = (video: SourceItem) => `${video.day}:${video.title}`
+  const regularTitles = new Set(videos.filter((video) => !video.isShort).map(titleKey))
+  return videos
+    .filter((video) => !video.isShort || !regularTitles.has(titleKey(video)))
     .sort((a, b) => {
       const ac = a.tags[0] ?? '',
         bc = b.tags[0] ?? ''
