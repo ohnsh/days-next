@@ -1,3 +1,11 @@
+- id: capture-agent
+  path: ${REPOS_ROOT}/capture-agent
+  defaultBranch: main
+
+- id: vandelay-next
+  path: ${REPOS_ROOT}/vandelay
+  defaultBranch: main
+
 - id: minegraph
   path: ${REPOS_ROOT}/minegraph
   defaultBranch: main
@@ -47,7 +55,7 @@
   defaultBranch: main
 
 - id: vandelay
-  path: ${REPOS_ROOT}/vandelay
+  path: /Users/jms/.dev/_old/vandelay2
   defaultBranch: main
 
 - id: itsa-me
