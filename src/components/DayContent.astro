@@ -22,7 +22,9 @@ const commitTime = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   second: '2-digit',
 })
-const videos = orderedVideos(day.items)
+const youtube = orderedVideos(day.items)
+const videos = youtube.filter((item) => !item.isShort)
+const shorts = youtube.filter((item) => item.isShort)
 const repos = new Map<string, SourceItem[]>()
 for (const item of commits) {
   const group = `${item.group}${item.source === 'github' ? ' (GitHub)' : ''}`
@@ -154,10 +156,28 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
           />
           <path d="m10 9 6 3-6 3Z" fill="var(--bg)" stroke="none" />
         </svg>
-        On YouTube <span class="section-meta">{videos.length} videos</span>
+        On YouTube <span class="section-meta">{videos.length} {videos.length === 1 ? 'video' : 'videos'}</span>
       </h3>
       <div class="media-grid">
         {videos.map((item) => (
+          <YouTube {item} />
+        ))}
+      </div>
+    </section>
+  )}
+  {shorts.length > 0 && (
+    <section class="day-section" data-shorts>
+      <h3>
+        <svg class="section-icon red" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="2" width="14" height="20" rx="4" fill="currentColor" stroke="none" />
+          <path d="m10 9 6 3-6 3Z" fill="var(--bg)" stroke="none" />
+        </svg>
+        YouTube Shorts <span class="section-meta">{shorts.length}</span>
+        <button type="button" aria-label="Previous Shorts" hidden>←</button>
+        <button type="button" aria-label="Next Shorts" hidden>→</button>
+      </h3>
+      <div class="shorts-row" role="group" aria-label="YouTube Shorts" tabindex="0">
+        {shorts.map((item) => (
           <YouTube {item} />
         ))}
       </div>
@@ -241,6 +261,33 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
   .section-icon.green {
     color: var(--srcery-palette-bright-green);
   }
+  .shorts-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(200px, 60%);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-block: 6px;
+  }
+  .shorts-row > :global(.youtube-card) {
+    scroll-snap-align: start;
+    overflow-wrap: anywhere;
+  }
+  [data-shorts] h3 button {
+    padding: 0;
+    width: 2rem;
+    height: 2rem;
+  }
+  [data-shorts] h3 button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shorts-row {
+      scroll-behavior: smooth;
+    }
+  }
   [data-vod-section] [hidden] {
     display: none;
   }
@@ -276,6 +323,29 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
 
 <script>
   import { getShowAll, setShowAll, subscribeShowAll } from '../lib/vod-preference'
+
+  for (const section of document.querySelectorAll('[data-shorts]')) {
+    const row = section.querySelector<HTMLElement>('.shorts-row')!
+    if (row.childElementCount < 2) continue
+    const [previous, next] = section.querySelectorAll<HTMLButtonElement>('h3 button')
+    function updateControls() {
+      const end = row.scrollWidth - row.clientWidth
+      previous.hidden = next.hidden = end <= 1
+      previous.disabled = row.scrollLeft <= 1
+      next.disabled = row.scrollLeft >= end - 1
+    }
+    function move(direction: number) {
+      // Advance by whole cards so a partially visible Short is never skipped.
+      const [first, second] = row.querySelectorAll<HTMLElement>('.youtube-card')
+      const step = second.offsetLeft - first.offsetLeft
+      const count = Math.max(1, Math.floor(row.clientWidth / step))
+      row.scrollBy({ left: direction * count * step })
+    }
+    previous.onclick = () => move(-1)
+    next.onclick = () => move(1)
+    row.addEventListener('scroll', updateControls)
+    new ResizeObserver(updateControls).observe(row)
+  }
 
   function updateView() {
     const showAll = getShowAll()
