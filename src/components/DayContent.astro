@@ -126,6 +126,7 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
               scrubPreview
               controls="minimal"
               zoom="day"
+              includeContent={Astro.url.searchParams.has('tag:content')}
             />
             <div class="media-caption">
               <h4>{camera.name}</h4>
@@ -156,7 +157,10 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
           />
           <path d="m10 9 6 3-6 3Z" fill="var(--bg)" stroke="none" />
         </svg>
-        On YouTube <span class="section-meta">{videos.length} {videos.length === 1 ? 'video' : 'videos'}</span>
+        On YouTube{' '}
+        <span class="section-meta">
+          {videos.length} {videos.length === 1 ? 'video' : 'videos'}
+        </span>
       </h3>
       <div class="media-grid">
         {videos.map((item) => (
@@ -169,12 +173,24 @@ const count = posts.length + day.events.length + cameras.length + day.items.leng
     <section class="day-section" data-shorts>
       <h3>
         <svg class="section-icon red" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="2" width="14" height="20" rx="4" fill="currentColor" stroke="none" />
+          <rect
+            x="5"
+            y="2"
+            width="14"
+            height="20"
+            rx="4"
+            fill="currentColor"
+            stroke="none"
+          />
           <path d="m10 9 6 3-6 3Z" fill="var(--bg)" stroke="none" />
         </svg>
         YouTube Shorts <span class="section-meta">{shorts.length}</span>
-        <button type="button" aria-label="Previous Shorts" hidden>←</button>
-        <button type="button" aria-label="Next Shorts" hidden>→</button>
+        <button type="button" aria-label="Previous Shorts" hidden>
+          ←
+        </button>
+        <button type="button" aria-label="Next Shorts" hidden>
+          →
+        </button>
       </h3>
       <div class="shorts-row" role="group" aria-label="YouTube Shorts" tabindex="0">
         {shorts.map((item) => (
