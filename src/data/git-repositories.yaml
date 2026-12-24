@@ -30,7 +30,7 @@
   github: ohnsh/days-next
   path: ${REPOS_ROOT}/days-next
   defaultBranch: main
-  # refs: [main]
+  refs: [main,weird-api]
   commitUrl: https://github.com/ohnsh/days-next/commit/{sha}
 
 - id: vod
