@@ -1,7 +1,7 @@
 # Days
 
 Days is a day-oriented personal archive, succeeding [the original Days](https://days-og.ohn.sh).
-It uses server-rendered Astro with Cloudflare, aggregating posts, Git/GitHub activity,
+It uses server-rendered Astro with Cloudflare, aggregating posts, Git/GitHub activity, Vandelay conversations,
 YouTube, and [VOD](https://vod.ohn.sh). Live at https://days.ohn.sh.
 `days-next` is the checkout and Worker name. This repository is a single application;
 `og-snap` and `vod-player-astro` are linked dependencies.

@@ -1,3 +1,4 @@
+import { flushPurges, queuePurges } from './sync-cache'
 import { createClient, type Client } from '@libsql/client'
 import type { SourceItem } from '../src/lib/types'
 import { parseEnv } from 'node:util'
@@ -73,16 +74,38 @@ async function batchStatements(
     await db.batch(statements.slice(offset, offset + 100))
 }
 
+type BeforeReplace = (
+  tx: Awaited<ReturnType<Client['transaction']>>,
+  existing: ExistingRows
+) => Promise<void>
+
 // Replace one complete source snapshot atomically, but do not rewrite unchanged rows.
 export async function replaceSource(
   source: SourceItem['source'],
   items: SourceItem[],
   db?: Client,
-  beforeReplace?: (
-    tx: Awaited<ReturnType<Client['transaction']>>,
-    existing: ExistingRows
-  ) => Promise<void>
+  beforeReplace?: BeforeReplace
 ) {
+  return writeSource(source, items, db, true, beforeReplace)
+}
+
+export async function upsertSource(
+  source: SourceItem['source'],
+  items: SourceItem[],
+  db?: Client
+) {
+  const { upserted, total } = await writeSource(source, items, db, false)
+  return { upserted, total }
+}
+
+async function writeSource(
+  source: SourceItem['source'],
+  items: SourceItem[],
+  db: Client | undefined,
+  full: boolean,
+  beforeReplace?: BeforeReplace
+) {
+  const invalidate = !db && /^(libsql|https):/.test(process.env.DAYS_DATABASE_URL ?? '')
   const client = db ?? scriptDatabase()
   let tx: Awaited<ReturnType<Client['transaction']>> | undefined
   try {
@@ -90,7 +113,7 @@ export async function replaceSource(
     const existing = await readExisting(tx, source)
     await beforeReplace?.(tx, existing)
     const itemIds = new Set(items.map((item) => item.id))
-    const toDelete = [...existing.keys()].filter((id) => !itemIds.has(id))
+    const toDelete = full ? [...existing.keys()].filter((id) => !itemIds.has(id)) : []
     const toUpsert = items.filter(
       (item) => existing.get(item.id) !== JSON.stringify(item)
     )
@@ -107,47 +130,28 @@ export async function replaceSource(
       )
     }
     await batchStatements(tx, upsertStatements(source, toUpsert, now))
-    await tx.execute({
-      sql: 'INSERT OR REPLACE INTO sync_runs VALUES (?,?,?)',
-      args: [source, now, items.length],
-    })
-    await tx.commit()
-    console.log(
-      `${source} (full): ${toUpsert.length} upserted, ${toDelete.length} removed (${items.length} total)`
-    )
-    return { upserted: toUpsert.length, deleted: toDelete.length, total: items.length }
-  } catch (error) {
-    if (tx && !tx.closed) await tx.rollback()
-    throw error
-  } finally {
-    tx?.close()
-    if (!db) client.close()
-  }
-}
-
-export async function upsertSource(
-  source: SourceItem['source'],
-  items: SourceItem[],
-  db?: Client
-) {
-  const client = db ?? scriptDatabase()
-  let tx: Awaited<ReturnType<Client['transaction']>> | undefined
-  try {
-    tx = await client.transaction('write')
-    const existing = await readExisting(tx, source)
-    const toUpsert = items.filter(
-      (item) => existing.get(item.id) !== JSON.stringify(item)
-    )
-    const now = new Date().toISOString()
-    await batchStatements(tx, upsertStatements(source, toUpsert, now))
-    const total = new Set([...existing.keys(), ...items.map((item) => item.id)]).size
+    if (invalidate) await queuePurges(tx, existing, toUpsert, toDelete)
+    const total = full ? itemIds.size : new Set([...existing.keys(), ...itemIds]).size
     await tx.execute({
       sql: 'INSERT OR REPLACE INTO sync_runs VALUES (?,?,?)',
       args: [source, now, total],
     })
     await tx.commit()
-    console.log(`${source} (incremental): ${toUpsert.length} upserted (${total} total)`)
-    return { upserted: toUpsert.length, total }
+    console.log(
+      `${source} (${full ? 'full' : 'incremental'}): ${toUpsert.length} upserted, ${toDelete.length} removed (${total} total)`
+    )
+    if (invalidate) {
+      try {
+        await flushPurges(client)
+      } catch (error) {
+        console.error(
+          'Sync committed. Pending cache purges will retry on the next sync.',
+          error
+        )
+        process.exitCode = 1
+      }
+    }
+    return { upserted: toUpsert.length, deleted: toDelete.length, total }
   } catch (error) {
     if (tx && !tx.closed) await tx.rollback()
     throw error

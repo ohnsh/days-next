@@ -4,12 +4,24 @@ import { plainDay } from '../../../lib/dates'
 // The existing admin middleware requires authentication and same-origin JSON.
 export const POST: APIRoute = async ({ url, locals, cache }) => {
   if (!locals.admin) return new Response('Forbidden', { status: 403 })
-  let day: string
+  let days: string[]
   try {
-    day = plainDay(url.searchParams.get('day') ?? '')
+    const list = url.searchParams.get('days')
+    days =
+      list === null
+        ? [plainDay(url.searchParams.get('day') ?? '')]
+        : list.split(',').map(plainDay)
+    if (days.length > 25) throw new Error('Too many days')
   } catch {
-    return Response.json({ error: 'Expected day=YYYY-MM-DD' }, { status: 400 })
+    return Response.json(
+      { error: 'Expected day=YYYY-MM-DD or up to 25 comma-separated days' },
+      { status: 400 }
+    )
   }
-  if (cache.enabled) await cache.invalidate({ tags: [`day:${day}`] })
-  return Response.json({ day, purged: cache.enabled })
+  if (cache.enabled) await cache.invalidate({ tags: days.map((day) => `day:${day}`) })
+  return Response.json({
+    day: days.length === 1 ? days[0] : undefined,
+    days,
+    purged: cache.enabled,
+  })
 }

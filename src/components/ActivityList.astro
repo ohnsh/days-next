@@ -1,0 +1,67 @@
+---
+import { TIMEZONE } from '../lib/dates'
+import type { SourceItem } from '../lib/types'
+
+interface Props {
+  items: SourceItem[]
+  expanded: boolean
+}
+const { items, expanded } = Astro.props
+const activityTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIMEZONE,
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+})
+const groups = new Map<string, SourceItem[]>()
+for (const item of items) {
+  const group = `${item.group}${item.source === 'github' ? ' (GitHub)' : ''}`
+  groups.set(group, [...(groups.get(group) ?? []), item])
+}
+---
+
+<div class="activity-list">
+  {[...groups].map(([group, items]) => (
+    <details open={expanded}>
+      <summary>
+        <span>{group}</span>
+        <span class="pill">{items.length}</span>
+      </summary>
+      <ul>
+        {items
+          .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
+          .map((item) => (
+            <li>
+              <time
+                datetime={item.occurredAt}
+                title={`${item.source === 'vandelay' ? 'Latest message' : 'Authored'} ${item.occurredAt}`}
+              >
+                {activityTime.format(new Date(item.occurredAt))}
+              </time>
+              <span class="activity-message">
+                {item.url ? (
+                  <a class:list={{ excerpt: item.source === 'vandelay' }} href={item.url}>
+                    {item.title}
+                  </a>
+                ) : (
+                  <span>{item.title}</span>
+                )}
+                {item.branches?.map((branch) => (
+                  <span class="pill" title="Not reachable from the default branch">
+                    {branch}
+                  </span>
+                ))}
+              </span>
+              {item.messageCount !== undefined ? (
+                <span class="message-count">
+                  {item.messageCount} {item.messageCount === 1 ? 'message' : 'messages'}
+                </span>
+              ) : (
+                <code>{item.id.split(':').at(-1)?.slice(0, 7)}</code>
+              )}
+            </li>
+          ))}
+      </ul>
+    </details>
+  ))}
+</div>

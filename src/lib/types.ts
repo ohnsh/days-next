@@ -1,17 +1,18 @@
 export interface SourceItem {
   id: string
-  source: 'github' | 'git' | 'youtube'
+  source: 'github' | 'git' | 'youtube' | 'vandelay'
   day: string
   title: string
   url?: string
   description: string
-  /** Source timestamp with timezone: commit author date or video publication time. */
+  /** Source timestamp with timezone: commit, video, or latest daily message. */
   occurredAt: string
   group: string
   tags: string[]
   thumbnail?: string
   isShort?: boolean
   branches?: string[]
+  messageCount?: number
 }
 export interface EventTag {
   id: string

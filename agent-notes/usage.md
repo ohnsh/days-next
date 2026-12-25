@@ -39,7 +39,7 @@ their existing public origins.
 - `/api/admin/events`: same-origin event mutations, proxied to VOD with optimistic version checks.
 
 ```text
-GitHub / YouTube → sync scripts → Days libSQL database
+Git / GitHub / YouTube / Vandelay → sync scripts → Days libSQL database
 VOD `/api/events`               → events and camera/day coverage
 Days `/api/admin/events` → VOD `/api/admin/events` (admin token)
                                       ↓
@@ -144,6 +144,27 @@ source updates. These are explicit CLI jobs, not page-request work or a configur
 GitHub imports only public repositories and retains the original author-matching rules. IDs include
 repository identity and SHA. YouTube preserves title-based day assignment, emoji/description tags,
 and Shorts classification. Import data is plain text rendered with Astro escaping.
+
+### Sync cache invalidation
+
+Added 2026-12-25 against `75d708b`. Status: observation. See `scripts/db.ts`, `scripts/sync-cache.ts` and `test/vandelay.test.ts`. Local verification covers the queue and tag requests. It does not verify production CDN eviction.
+
+Apply `005_vandelay.sql` and deploy the updated cache endpoint before running remote syncs. The migration also installs the shared purge queue. To migrate the production database with the same settings as the sync commands, run `bun run --env-file=.env.prod-days scripts/migrate.ts`.
+
+Git, GitHub, YouTube and Vandelay imports using a remote `libsql:` or `https:` database queue changed dates in the import transaction, including both dates when an item moves. After commit, the script purges day and feed caches via `/api/admin/cache` in batches of up to 25 dates. Local HTTP and file databases skip production invalidation.
+
+The script uses `DAYS_ACCESS_JWT` or the cached user token from `cloudflared access token`. If a purge fails, the command exits nonzero with the source changes committed. Refresh Access using the login instructions above if needed and rerun the sync. Even an unchanged sync retries pending dates across sources.
+
+## Vandelay conversations
+
+```sh
+bun run sync:vandelay
+bun run sync:vandelay /path/to/vandelay/.data-production/days.json
+```
+
+Run after publishing the matching Vandelay site. This is a separate CLI job. It loads `.env.prod-days` and defaults to `~/.dev/vandelay/.data-production/days.json`. For a local database, use `bun run scripts/sync-vandelay.ts` with local settings.
+
+The file must be a complete, nonempty production snapshot. A valid subset would withdraw omitted entries. The importer checks the resolved path, platform, Chicago day, conversation identity and message permalink before reconciling only Vandelay rows. The path check guards against selecting the development export by accident. Vandelay owns publication and redaction. Each row links the latest public excerpt for that conversation and day to its numbered message page.
 
 ## Git repository prototype
 
