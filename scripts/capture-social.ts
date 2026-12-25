@@ -27,7 +27,7 @@ social:capture --id youtube:ID [--for-day YYYY-MM-DD]
 social:capture --day YYYY-MM-DD --camera ID [--for-day YYYY-MM-DD]
 social:capture --status JOURNAL
 social:capture --purge-day YYYY-MM-DD
-Optional: --alt DESCRIPTION. Credentials: OG_SNAP_TOKEN, DAYS_ACCESS_JWT (cache purge).`)
+Optional: --alt DESCRIPTION. Credentials: OG_SNAP_TOKEN, Days purge service token or Access user login (cache purge).`)
     return
   }
   if (values.status || values['purge-day']) {

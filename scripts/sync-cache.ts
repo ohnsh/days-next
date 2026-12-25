@@ -1,7 +1,6 @@
 import type { Client } from '@libsql/client'
 import type { SourceItem } from '../src/lib/types'
-import { purgeDays } from './purge-cache'
-import { socialOrigin } from '../src/lib/social'
+import { purgeHeaders, purgeDays } from './purge-cache'
 
 export async function queuePurges(
   tx: Pick<Client, 'batch'>,
@@ -23,32 +22,14 @@ export async function queuePurges(
     await tx.batch(statements.slice(i, i + 100))
 }
 
-async function accessToken() {
-  if (process.env.DAYS_ACCESS_JWT) return process.env.DAYS_ACCESS_JWT
-  const command = Bun.which('cloudflared')
-  if (command) {
-    const proc = Bun.spawn(
-      [command, 'access', 'token', '--app=' + socialOrigin + '/admin/'],
-      { stdout: 'pipe', stderr: 'ignore' }
-    )
-    const token = (await new Response(proc.stdout).text()).trim()
-    if ((await proc.exited) === 0 && token) return token
-  }
-  throw new Error(
-    'Set DAYS_ACCESS_JWT or run cloudflared access login --quiet ' +
-      socialOrigin +
-      '/admin/'
-  )
-}
-
 export async function flushPurges(db: Client, purge?: (days: string[]) => Promise<void>) {
   const { rows } = await db.execute(
     'SELECT day, revision FROM pending_day_purges ORDER BY day'
   )
   if (!rows.length) return
   if (!purge) {
-    const jwt = await accessToken()
-    purge = (days) => purgeDays(days, jwt)
+    const headers = await purgeHeaders()
+    purge = (days) => purgeDays(days, headers)
   }
   for (let i = 0; i < rows.length; i += 25) {
     const batch = rows.slice(i, i + 25)

@@ -80,7 +80,18 @@ Authenticated administrators can request targeted invalidation using
 `Content-Type: application/json` headers, under the existing Access authentication. In development,
 Astro disables route caching and the purge endpoint returns `purged: false`.
 
-From the checkout, use a Days Access user JWT to purge production day tags:
+### Cache purge credentials
+
+2026-12-25, based on `ddb36fa` plus local changes. Status: observation. See `scripts/purge-cache.ts`, `src/server/auth.ts` and `test/purge-auth.test.ts`. Production policy and deployment are unverified.
+
+For unattended syncs, manual purges and social captures, configure a dedicated [Cloudflare Access service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
+
+1. Create a token for Days cache purges with a finite lifetime such as one year. Save the secret when shown.
+2. In the Days Access application matching `ACCESS_AUD`, add a **Service Auth** policy including only that specific service token. Keep the existing user policy. The policy applies across the application. The Worker checks the signed `common_name` against the configured client ID and permits only `POST /api/admin/cache` for this service.
+3. Set `DAYS_PURGE_CLIENT_ID` in the Worker environment and deploy the updated Worker. Keep the client secret local.
+4. Set both `DAYS_PURGE_CLIENT_ID` and `DAYS_PURGE_CLIENT_SECRET` in the invoking environment or ignored env file loaded by the command (`.env.prod-days` for remote syncs). Test with `bun run cache:purge today` using the same environment. Renew before expiry.
+
+The pair takes priority over user credentials. An incomplete pair fails. With neither set, the scripts use `DAYS_ACCESS_JWT` or the cached `cloudflared` user token. For interactive use:
 
 ```sh
 cloudflared access login --quiet https://days.ohn.sh/admin/
@@ -153,7 +164,7 @@ Apply `005_vandelay.sql` and deploy the updated cache endpoint before running re
 
 Git, GitHub, YouTube and Vandelay imports using a remote `libsql:` or `https:` database queue changed dates in the import transaction, including both dates when an item moves. After commit, the script purges day and feed caches via `/api/admin/cache` in batches of up to 25 dates. Local HTTP and file databases skip production invalidation.
 
-The script uses `DAYS_ACCESS_JWT` or the cached user token from `cloudflared access token`. If a purge fails, the command exits nonzero with the source changes committed. Refresh Access using the login instructions above if needed and rerun the sync. Even an unchanged sync retries pending dates across sources.
+See [cache purge credentials](#cache-purge-credentials). If a purge fails, the command exits nonzero with the source changes committed. Correct any credential issue and rerun the sync. Even an unchanged sync retries pending dates across sources.
 
 ## Vandelay conversations
 
@@ -241,9 +252,7 @@ bun run social:capture --day 2026-11-12 --camera quad --for-day 2026-11-12
 bun run social:capture --id 'youtube:VIDEO_ID' --for-day 2026-11-12
 ```
 
-Set `OG_SNAP_TOKEN` to the Days consumer token. Set `DAYS_ACCESS_JWT` to a current
-Cloudflare Access **user** JWT for Days to invalidate cached HTML after publishing
-a day image (use the same `cloudflared access login` and `access token` commands above).
+Set `OG_SNAP_TOKEN` to the Days consumer token. Configure [cache purge credentials](#cache-purge-credentials) to invalidate cached HTML after publishing a day image.
 The existing admin endpoint still verifies JWT identity and same-origin JSON.
 Tokens remain local to the CLI; preview routes are public and only select public
 content. Never commit credentials or request journals.

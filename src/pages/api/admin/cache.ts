@@ -3,7 +3,8 @@ import { plainDay } from '../../../lib/dates'
 
 // The existing admin middleware requires authentication and same-origin JSON.
 export const POST: APIRoute = async ({ url, locals, cache }) => {
-  if (!locals.admin) return new Response('Forbidden', { status: 403 })
+  if (!locals.admin && !locals.cacheOnly)
+    return new Response('Forbidden', { status: 403 })
   let days: string[]
   try {
     const list = url.searchParams.get('days')

@@ -15,14 +15,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
     : await adminIdentity(
         context.request,
         getSecret('ACCESS_TEAM_DOMAIN') || '',
-        getSecret('ACCESS_AUD') || ''
+        getSecret('ACCESS_AUD') || '',
+        getSecret('DAYS_PURGE_CLIENT_ID')
       )
   if (!admin)
     return new Response('Administrator access required', {
       status: 403,
       headers: { 'Cache-Control': 'no-store' },
     })
-  context.locals.admin = admin
+  if (admin === 'cache-only') context.locals.cacheOnly = true
+  else context.locals.admin = admin
   if (!['GET', 'HEAD'].includes(context.request.method)) {
     if (
       context.request.headers.get('Origin') !== context.url.origin ||
